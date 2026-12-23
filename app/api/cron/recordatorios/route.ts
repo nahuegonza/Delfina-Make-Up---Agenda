@@ -10,7 +10,21 @@ export const dynamic = 'force-dynamic';
 // Vercel llama a esta ruta todos los días a las 9:00 (hora de Buenos Aires).
 // Manda por mail las indicaciones (7 días antes), el recordatorio (1 día antes)
 // y el agradecimiento (1 día después) a las clientas que tienen mail cargado.
+// Consulta mínima a la base para que Supabase no la pause por inactividad
+// (el plan gratis la pausa si pasa una semana sin uso). Corre todos los días.
+async function keepAlive() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, '');
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  if (!url || !key) return;
+  try {
+    await fetch(`${url}/rest/v1/services?select=id&limit=1`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: 'no-store' });
+  } catch {
+    // Si falla no pasa nada: se reintenta mañana.
+  }
+}
+
 export async function GET(request: Request) {
+  await keepAlive();
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
