@@ -13,6 +13,24 @@ function configProblem(): string | null {
   return null;
 }
 
+// Si Supabase no responde (por ejemplo, si se pausó por inactividad), mostramos
+// un aviso que se recarga solo, en vez de dejar la página colgada 25 segundos.
+function wakingPage() {
+  const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="20"><title>La agenda se está despertando</title>
+<body style="font-family:system-ui,sans-serif;background:#fbf5f2;color:#3a2022;padding:32px;max-width:560px;margin:auto;line-height:1.5">
+<h1 style="font-weight:400">La agenda se está despertando…</h1>
+<p>La base de datos tardó en responder. Esta página se vuelve a cargar sola en unos segundos.</p>
+<p style="color:#6f5257;font-size:14px">Si sigue así más de 5 minutos, entrá a Supabase y fijate que el proyecto no esté en pausa (botón <b>Restore project</b>).</p>
+</body></html>`;
+  return new NextResponse(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': '20' } });
+}
+
+const TIMEOUT = Symbol('timeout');
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | typeof TIMEOUT> {
+  return Promise.race([p, new Promise<typeof TIMEOUT>((r) => setTimeout(() => r(TIMEOUT), ms))]);
+}
+
 function setupPage(message: string) {
   const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Falta configurar la agenda</title>
@@ -48,9 +66,11 @@ export async function middleware(request: NextRequest) {
       },
     );
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const result = await withTimeout(supabase.auth.getUser(), 8000);
+    if (result === TIMEOUT) return wakingPage();
+    const user = result.data.user;
+    // Supabase no responde (caído o en pausa): mismo aviso.
+    if (!user && result.error && (result.error as { status?: number }).status === 0) return wakingPage();
 
     const path = request.nextUrl.pathname;
     const isPublic = path.startsWith('/login') || path.startsWith('/api/');
