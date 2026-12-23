@@ -37,6 +37,7 @@ export default function ClientsPage() {
           <p className="eyebrow">— {rows.length} clientas</p>
           <h1>Mis <em>clientas</em></h1>
         </div>
+        <Link href="/clientas/mensaje" className="btn btn-primary">Enviar mensaje</Link>
       </div>
       <input className="input" placeholder="Buscar por nombre, teléfono o mail" value={q} onChange={(e) => setQ(e.target.value)} />
       <section className="card">

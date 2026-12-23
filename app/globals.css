@@ -341,3 +341,6 @@ legend { font-family: var(--serif); font-size: 26px; margin-bottom: 14px; paddin
 }
 .kit-dot.on, .kit-dot.new { background: var(--rose); color: #fff; transform: translate(-50%, -50%) scale(1.15); }
 .kit-dot.new { pointer-events: none; }
+
+.chip svg { width: 16px; height: 16px; flex: none; }
+input[type="checkbox"] { accent-color: var(--rose); }

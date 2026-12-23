@@ -55,6 +55,7 @@ export default function ClientDetail() {
         </div>
         <div className="row-wrap">
           {wa && <a className="btn btn-wa" href={wa} target="_blank" rel="noreferrer"><IconWhatsapp /> Escribirle</a>}
+          {wa && <Link className="btn btn-ghost" href={`/clientas/mensaje?para=${client.id}`}>Usar plantilla</Link>}
           <Link className="btn btn-primary" href="/reservas/nueva">+ Turno</Link>
         </div>
       </div>
